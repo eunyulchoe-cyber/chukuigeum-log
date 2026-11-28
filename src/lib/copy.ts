@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import type { EventType } from "./types";
 
-export const APP_NAME = "마음장부";
+export const APP_NAME = "맞이록";
+export const APP_NAME_EN = "Majirok";
+export const APP_MARK = "맞";
 export const APP_DESCRIPTION = "경조사 축의금·부의금 접수 기록";
 export const APP_KICKER = "경조사 접수";
 
