@@ -202,7 +202,7 @@ export function brandMonogram(name?: string | null, type?: string | null): strin
 }
 
 export const DRIVE_TEST_USER_HINT =
-  "연결하는 구글 계정이 Google Cloud Console OAuth 동의 화면의 테스트 사용자로 등록되어 있어야 합니다. 테스트 모드에서는 등록된 계정만 연결할 수 있습니다.";
+  "맞이록이 만든 폴더와 영상 파일에만 접근하는 최소 권한을 사용하며, 연결은 언제든 해제할 수 있습니다.";
 
 const DRIVE_OAUTH_ERRORS: Record<string, string> = {
   access_denied:

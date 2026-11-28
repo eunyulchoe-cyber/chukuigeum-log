@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { APP_NAME, copyForType } from "./copy";
 import type { EventRecord, GuestRecord } from "./types";
 import { formatDateTime, formatWon } from "./format";
+import { deliverFile, safeFileName } from "./files";
 
 export function buildWorkbook(event: EventRecord, guests: GuestRecord[]): XLSX.WorkBook {
   const c = copyForType(event.type);
@@ -35,9 +36,13 @@ export function buildWorkbook(event: EventRecord, guests: GuestRecord[]): XLSX.W
   return wb;
 }
 
-export function downloadWorkbook(event: EventRecord, guests: GuestRecord[]): void {
+export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** Saves (browser) or shares (Android app) the workbook. Resolves true when it was handed over. */
+export async function downloadWorkbook(event: EventRecord, guests: GuestRecord[]): Promise<boolean> {
   const wb = buildWorkbook(event, guests);
   const c = copyForType(event.type);
-  const safe = event.name.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
-  XLSX.writeFile(wb, `${safe}_${APP_NAME}_${c.excelFileSuffix}.xlsx`);
+  const fileName = `${safeFileName(event.name)}_${APP_NAME}_${c.excelFileSuffix}.xlsx`;
+  const base64 = XLSX.write(wb, { type: "base64", bookType: "xlsx" }) as string;
+  return deliverFile({ fileName, mime: XLSX_MIME, base64, title: fileName });
 }
