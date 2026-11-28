@@ -190,10 +190,10 @@ export function RecordModal({ title, onCancel, onSave }: Props) {
   const canRecord = Boolean(streamRef.current) && !starting && phase === "live";
 
   return (
-    <ModalFrame className="record-modal" onClose={onCancel}>
+    <ModalFrame variant="cover" className="record-modal" onClose={onCancel}>
       {(close) => (
         <>
-          <div className="kicker">태블릿 촬영 · 최대 1분</div>
+          <div className="kicker">태블릿 촬영</div>
           <h2 className="h2" style={{ marginBottom: 12 }}>{title}</h2>
           {err ? <div className="callout warn">{err}</div> : null}
           <div className="preview cam-preview">

@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { Keypad } from "../components/Keypad";
 import { QrCard } from "../components/QrCard";
 import { RecordModal } from "../components/RecordModal";
+import { ModalFrame } from "../components/ModalFrame";
 import { Atmosphere } from "../components/Atmosphere";
 import { Toast } from "../components/Toast";
 import { UndoBar } from "../components/UndoBar";
@@ -34,6 +35,7 @@ export function Reception() {
   const [undo, setUndo] = useState<{ id: string; label: string; left: number } | null>(null);
   const [toast, setToast] = useState("");
   const [recording, setRecording] = useState(false);
+  const [showingQr, setShowingQr] = useState(false);
   const copy = copyForType(event?.type);
   useAppTone(event?.type === "부의" ? "mourning" : "celebration");
 
@@ -233,7 +235,7 @@ export function Reception() {
     await saveGuest(rec);
     haptic.success();
     setLastSavedId(rec.id);
-    setUndo({ id: rec.id, label: confirm, left: 5 });
+    setUndo({ id: rec.id, label: `${rec.name} 님 접수를 되돌리기`, left: 5 });
     resetForm();
     await reload();
   }
@@ -363,12 +365,6 @@ export function Reception() {
             {dups.length ? (
               <div className="callout warn">
                 같은 이름 「{name.trim()}」이(가) 이미 {dups.length}건 있습니다. 다른 손님이면 메모로 구별해 주세요.
-                {dups.slice(0, 3).map((d) => (
-                  <div key={d.id} style={{ marginTop: 4 }}>
-                    기존: {d.relation || "관계 없음"}
-                    {d.memo ? ` · ${d.memo}` : ""} · {formatWon(d.amount)}
-                  </div>
-                ))}
                 <div className="field" style={{ marginTop: 10 }}>
                   <div className="label">메모 (동명이인 구별)</div>
                   <input className="input input-sm" value={memo} placeholder="예: 고등학교 친구" onChange={(e) => setMemo(e.target.value)} />
@@ -407,8 +403,6 @@ export function Reception() {
                 <thead>
                   <tr>
                     <th>이름</th>
-                    <th>관계</th>
-                    <th>{copy.amountName}</th>
                     <th>{copy.videoShort}</th>
                     <th></th>
                   </tr>
@@ -416,19 +410,14 @@ export function Reception() {
                 <tbody>
                   {recent.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="muted">
+                      <td colSpan={3} className="muted">
                         {copy.noRecent}
                       </td>
                     </tr>
                   ) : (
                     recent.map((g) => (
                       <tr key={g.id}>
-                        <td>
-                          {g.name}
-                          {g.memo ? <div className="faint" style={{ fontSize: 12 }}>{g.memo}</div> : null}
-                        </td>
-                        <td>{g.relation}</td>
-                        <td className="num">{formatWon(g.amount)}</td>
+                        <td>{g.name}</td>
                         <td>{g.hasVideo ? <span className="pill gold">{copy.videoShort}</span> : "없음"}</td>
                         <td>
                           <button type="button" className="btn btn-ghost" onClick={() => fillEdit(g)}>
@@ -442,7 +431,7 @@ export function Reception() {
               </table>
             </div>
             <p className="faint" style={{ fontSize: 13, margin: "12px 0 0" }}>
-              전체 목록과 총합계는 관리자 비밀번호 뒤에 있습니다. 삭제는 관리자만 할 수 있습니다.
+              관계·금액·총합계는 관리자 비밀번호 뒤에 있습니다. 삭제는 관리자만 할 수 있습니다.
             </p>
           </section>
 
@@ -455,6 +444,9 @@ export function Reception() {
                 alt={copy.videoQrAlt}
               >
                 <div className="row" style={{ marginTop: 10 }}>
+                  <button type="button" className="btn" onClick={() => setShowingQr(true)}>
+                    손님에게 보여 주기
+                  </button>
                   <button type="button" className="btn btn-quiet" onClick={() => setRecording(true)}>
                     {copy.tabletRecord}
                   </button>
@@ -470,8 +462,29 @@ export function Reception() {
         </aside>
       </div>
 
-      {undo ? <UndoBar label={undo.label} left={undo.left} onUndo={() => void undoSave()} /> : null}
-      {toast ? <Toast text={toast} onDone={() => setToast("")} /> : null}
+      {!recording && !showingQr && undo ? (
+        <UndoBar label={undo.label} left={undo.left} onUndo={() => void undoSave()} />
+      ) : null}
+      {!recording && !showingQr && toast ? <Toast text={toast} onDone={() => setToast("")} /> : null}
+      {showingQr && last && qrUrl ? (
+        <ModalFrame variant="cover" className="qr-present" onClose={() => setShowingQr(false)}>
+          {(close) => (
+            <>
+              <div className="kicker">{copy.videoShort}</div>
+              <h2 className="h2">{copy.videoQrTitle(last.name)}</h2>
+              <QrCard dataUrl={qrUrl} title={last.name} caption={copy.videoQrCaption} alt={copy.videoQrAlt} />
+              <div className="row" style={{ justifyContent: "center", marginTop: 8 }}>
+                <button type="button" className="btn btn-quiet" onClick={() => { setShowingQr(false); setRecording(true); }}>
+                  {copy.tabletRecord}
+                </button>
+                <button type="button" className="btn" onClick={close}>
+                  닫기
+                </button>
+              </div>
+            </>
+          )}
+        </ModalFrame>
+      ) : null}
       {recording && last ? (
         <RecordModal
           title={copy.recordModalTitle(last.name)}

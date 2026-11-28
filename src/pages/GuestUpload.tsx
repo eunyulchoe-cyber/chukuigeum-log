@@ -62,8 +62,29 @@ export function GuestUpload() {
       const e = await getEvent(eventId);
       const g = await getGuest(guestId);
       setHasServer(await serverAvailable());
-      if (e) setEvent(e);
-      if (g && g.eventId === eventId) setGuest(g);
+      // Guest phones must never see ledger fields, even if this browser has the host IndexedDB.
+      if (e) {
+        setEvent({
+          ...e,
+          amountButtons: [],
+          relationButtons: [],
+          pinHash: "",
+        });
+      }
+      if (g && g.eventId === eventId) {
+        setGuest({
+          id: g.id,
+          eventId: g.eventId,
+          name: g.name,
+          relation: "",
+          amount: 0,
+          memo: "",
+          createdAt: g.createdAt,
+          updatedAt: g.updatedAt,
+          history: [],
+          hasVideo: g.hasVideo,
+        });
+      }
       if (!e && !g) {
         // Opening on a different device: event is not in this browser's IDB.
         // Guest page can still record and upload if the server is up, if we have ids.
