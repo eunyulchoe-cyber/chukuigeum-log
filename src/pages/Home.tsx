@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Atmosphere } from "../components/Atmosphere";
 import { BrandMark } from "../components/BrandMark";
 import { Onboarding } from "../components/Onboarding";
-import { APP_KICKER, APP_NAME, typeLabel, useAppTone } from "../lib/copy";
+import { APP_KICKER, APP_NAME, APP_MARK, typeLabel, useAppTone } from "../lib/copy";
 import { listEvents } from "../lib/db";
 import { isOnboarded, setOnboarded } from "../lib/firstRun";
 import { formatDate, todaySeoul } from "../lib/format";
@@ -45,7 +45,7 @@ export function Home() {
   if (!events) {
     return (
       <div className="app-shell muted">
-        <Atmosphere mark="마" />
+        <Atmosphere mark={APP_MARK} />
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function Home() {
 
   return (
     <div className="app-shell home">
-      <Atmosphere mark="마" />
+      <Atmosphere mark={APP_MARK} />
       <header className="topbar">
         <div className="brand">
           <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={40} height={40} />
@@ -80,7 +80,7 @@ export function Home() {
           <p className="lead">
             결혼식, 돌잔치, 칠순·생신, 장례 행사의 접수를 이 태블릿에서 바로 시작할 수 있습니다. 네트워크가 없어도 접수는 저장됩니다.
           </p>
-          <ul className="home-points" aria-label="마음장부 기능">
+          <ul className="home-points" aria-label={`${APP_NAME} 기능`}>
             <li>접수 기록</li>
             <li>손님 영상</li>
             <li>엑셀 정리</li>

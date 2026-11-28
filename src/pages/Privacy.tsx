@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { Atmosphere } from "../components/Atmosphere";
-import { APP_NAME, useAppTone } from "../lib/copy";
+import { APP_NAME, APP_MARK, useAppTone } from "../lib/copy";
 
 export function Privacy() {
   useAppTone("celebration");
   return (
     <div className="app-shell">
-      <Atmosphere mark="마" />
+      <Atmosphere mark={APP_MARK} />
       <header className="topbar">
         <div>
           <div className="kicker">{APP_NAME}</div>
@@ -15,9 +15,9 @@ export function Privacy() {
         <Link to="/" className="btn btn-ghost">홈</Link>
       </header>
       <article className="card privacy">
-        <p className="muted">시행일: 2026년 11월 12일</p>
+        <p className="muted policy-dates">시행일 2026.11.12 · 개정일 2026.11.28</p>
         <p>
-          마음장부(이하 “서비스”)는 경조사 축의금·부의금 접수와 영상 기록을 돕기 위한 웹 앱입니다.
+          {APP_NAME}(이하 “서비스”)는 경조사 축의금·부의금 접수와 영상 기록을 돕기 위한 웹 앱입니다.
           이 방침은 서비스를 이용하는 주최자(호스트)와 영상을 남기는 손님에게 적용됩니다.
         </p>
         <h2 className="h3">1. 처리하는 정보</h2>

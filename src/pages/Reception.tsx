@@ -13,7 +13,7 @@ import { issueUploadToken, listEventVideos, registerEvent } from "../lib/cloud";
 import { loadHost } from "../lib/host";
 import { newId } from "../lib/crypto";
 import { getEvent, getGuest, listGuests, saveGuest, saveVideo, deleteGuest } from "../lib/db";
-import { appendCopyQuery, copyForType, typeLabel, useAppTone } from "../lib/copy";
+import { appendCopyQuery, copyForType, typeLabel, useAppTone, APP_MARK } from "../lib/copy";
 import { eventMonogram, formatDate, formatWon, formatMan, nowIso } from "../lib/format";
 import { RECENT_LIMIT, type EventRecord, type GuestRecord } from "../lib/types";
 
@@ -266,7 +266,7 @@ export function Reception() {
   if (!event) {
     return (
       <div className="app-shell muted">
-        <Atmosphere mark="마" />
+        <Atmosphere mark={APP_MARK} />
         행사를 불러오는 중…
       </div>
     );

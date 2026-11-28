@@ -1,4 +1,4 @@
-// 마음장부 mark: an open ledger with a single heart. Geometry is shared with scripts/make-brand-assets.mjs.
+// 맞이록 mark: an open ledger with a single heart. Geometry is shared with scripts/make-brand-assets.mjs.
 const LEFT = "M256 176 C222 156 168 152 120 168 L120 352 C168 336 222 340 256 362 Z";
 const RIGHT = "M256 176 C290 156 344 152 392 168 L392 352 C344 336 290 340 256 362 Z";
 const HEART = "M324 288 C294 266 288 240 304 228 C315 220 324 226 324 236 C324 226 333 220 344 228 C360 240 354 266 324 288 Z";
