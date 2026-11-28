@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CamSwitch } from "./CamSwitch";
+import { ModalFrame } from "./ModalFrame";
 import {
   beginRecording,
   cameraErrorMessage,
@@ -189,55 +190,57 @@ export function RecordModal({ title, onCancel, onSave }: Props) {
   const canRecord = Boolean(streamRef.current) && !starting && phase === "live";
 
   return (
-    <div className="modal-back" onClick={onCancel}>
-      <div className="modal record-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="kicker">태블릿 촬영 · 최대 1분</div>
-        <h2 className="h2" style={{ marginBottom: 12 }}>{title}</h2>
-        {err ? <div className="callout warn">{err}</div> : null}
-        <div className="preview cam-preview">
-          {phase === "review" && preview ? (
-            <video src={preview} controls playsInline />
-          ) : (
-            <video
-              ref={videoRef}
-              className={facing === "user" ? "mirror" : undefined}
-              muted
-              playsInline
-              autoPlay
-            />
-          )}
-          {starting && live ? <span className="cam-status">카메라 준비 중…</span> : null}
-        </div>
-        {phase === "recording" ? <div className="timer rec-timer">{formatClock(sec)} / 1:00</div> : null}
-        <div className="rec-actions">
-          {phase === "live" ? (
-            <button className="btn btn-primary" onClick={start} disabled={!canRecord}>
-              {starting ? "준비 중…" : "촬영"}
-            </button>
-          ) : null}
-          {phase === "recording" ? (
-            <button className="btn btn-danger" onClick={stop}>
-              촬영 끝내기
-            </button>
-          ) : null}
-          {canSwitch ? (
-            <CamSwitch disabled={phase === "recording" || starting} onClick={() => void switchFacing()} />
-          ) : null}
-          {phase === "review" && blob ? (
-            <>
-              <button className="btn" onClick={retake}>
-                다시 찍기
+    <ModalFrame className="record-modal" onClose={onCancel}>
+      {(close) => (
+        <>
+          <div className="kicker">태블릿 촬영 · 최대 1분</div>
+          <h2 className="h2" style={{ marginBottom: 12 }}>{title}</h2>
+          {err ? <div className="callout warn">{err}</div> : null}
+          <div className="preview cam-preview">
+            {phase === "review" && preview ? (
+              <video src={preview} controls playsInline />
+            ) : (
+              <video
+                ref={videoRef}
+                className={facing === "user" ? "mirror" : undefined}
+                muted
+                playsInline
+                autoPlay
+              />
+            )}
+            {starting && live ? <span className="cam-status">카메라 준비 중…</span> : null}
+          </div>
+          {phase === "recording" ? <div className="timer rec-timer">{formatClock(sec)} / 1:00</div> : null}
+          <div className="rec-actions">
+            {phase === "live" ? (
+              <button className="btn btn-primary" onClick={start} disabled={!canRecord}>
+                {starting ? "준비 중…" : "촬영"}
               </button>
-              <button className="btn btn-primary" onClick={() => onSave(blob, mime)}>
-                저장
+            ) : null}
+            {phase === "recording" ? (
+              <button className="btn btn-danger" onClick={stop}>
+                촬영 끝내기
               </button>
-            </>
-          ) : null}
-          <button className="btn" onClick={onCancel}>
-            닫기
-          </button>
-        </div>
-      </div>
-    </div>
+            ) : null}
+            {canSwitch ? (
+              <CamSwitch disabled={phase === "recording" || starting} onClick={() => void switchFacing()} />
+            ) : null}
+            {phase === "review" && blob ? (
+              <>
+                <button className="btn" onClick={retake}>
+                  다시 찍기
+                </button>
+                <button className="btn btn-primary" onClick={() => onSave(blob, mime)}>
+                  저장
+                </button>
+              </>
+            ) : null}
+            <button className="btn" onClick={close}>
+              닫기
+            </button>
+          </div>
+        </>
+      )}
+    </ModalFrame>
   );
 }

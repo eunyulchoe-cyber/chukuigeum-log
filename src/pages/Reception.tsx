@@ -1,3 +1,4 @@
+import { haptic } from "../lib/haptic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import QRCode from "qrcode";
@@ -209,6 +210,7 @@ export function Reception() {
         history: changes.length ? prev.history.concat([{ at: now, text: changes.join(", ") }]) : prev.history,
       };
       await saveGuest(updated);
+      haptic.success();
       setLastSavedId(updated.id);
       setUndo(null);
       resetForm();
@@ -229,6 +231,7 @@ export function Reception() {
       hasVideo: false,
     };
     await saveGuest(rec);
+    haptic.success();
     setLastSavedId(rec.id);
     setUndo({ id: rec.id, label: confirm, left: 5 });
     resetForm();
@@ -255,6 +258,7 @@ export function Reception() {
       createdAt: nowIso(),
     });
     setRecording(false);
+    haptic.success();
     setToast(copy.videoAttachedToast);
     await reload();
   }

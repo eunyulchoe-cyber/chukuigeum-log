@@ -1,3 +1,4 @@
+import { ModalFrame } from "../components/ModalFrame";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Atmosphere } from "../components/Atmosphere";
@@ -340,16 +341,18 @@ export function Admin() {
       </p>
 
       {playing ? (
-        <div className="modal-back" onClick={() => { URL.revokeObjectURL(playing.url); setPlaying(null); }}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="kicker">{copy.videoLong}</div>
-            <h2 className="h2" style={{ marginBottom: 12 }}>{playing.name}</h2>
-            <video src={playing.url} controls autoPlay playsInline style={{ width: "100%", borderRadius: 12, background: "#111" }} />
-            <button className="btn" style={{ marginTop: 12 }} onClick={() => { URL.revokeObjectURL(playing.url); setPlaying(null); }}>
-              닫기
-            </button>
-          </div>
-        </div>
+        <ModalFrame onClose={() => { URL.revokeObjectURL(playing.url); setPlaying(null); }}>
+          {(close) => (
+            <>
+              <div className="kicker">{copy.videoLong}</div>
+              <h2 className="h2" style={{ marginBottom: 12 }}>{playing.name}</h2>
+              <video src={playing.url} controls autoPlay playsInline style={{ width: "100%", borderRadius: 12, background: "#111" }} />
+              <button className="btn" style={{ marginTop: 12 }} onClick={close}>
+                닫기
+              </button>
+            </>
+          )}
+        </ModalFrame>
       ) : null}
       {toast ? <Toast text={toast} onDone={() => setToast("")} /> : null}
     </div>
