@@ -16,6 +16,21 @@ const browser = await chromium.launch({
   ],
 });
 
+// Skip the launch splash + first-run onboarding so scripted flows start at the task.
+{
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => {
+      try {
+        sessionStorage.setItem("maum:splash-seen", "1");
+        localStorage.setItem("maum:onboarded", "1");
+      } catch {}
+    });
+    return c;
+  };
+}
+
 async function addSecondCamera(context) {
   await context.addInitScript(() => {
     const media = navigator.mediaDevices;

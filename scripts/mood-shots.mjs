@@ -11,6 +11,21 @@ const browser = await chromium.launch({
   args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
 });
 
+// Skip the launch splash + first-run onboarding so scripted flows start at the task.
+{
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => {
+      try {
+        sessionStorage.setItem("maum:splash-seen", "1");
+        localStorage.setItem("maum:onboarded", "1");
+      } catch {}
+    });
+    return c;
+  };
+}
+
 async function clickPin(page, digits) {
   for (const d of digits.split("")) {
     await page.locator(".key", { hasText: new RegExp(`^${d}$`) }).click();
