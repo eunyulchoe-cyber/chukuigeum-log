@@ -1,11 +1,12 @@
 import * as XLSX from "xlsx";
-import { copyForType } from "./copy";
+import { APP_NAME, copyForType } from "./copy";
 import type { EventRecord, GuestRecord } from "./types";
 import { formatDateTime, formatWon } from "./format";
 
 export function buildWorkbook(event: EventRecord, guests: GuestRecord[]): XLSX.WorkBook {
   const c = copyForType(event.type);
   const rows: (string | number)[][] = [
+    [APP_NAME],
     ["행사", event.name],
     ["종류", event.type],
     ["날짜", event.date],
@@ -38,5 +39,5 @@ export function downloadWorkbook(event: EventRecord, guests: GuestRecord[]): voi
   const wb = buildWorkbook(event, guests);
   const c = copyForType(event.type);
   const safe = event.name.replace(/[\\/:*?"<>|]+/g, "_").slice(0, 40);
-  XLSX.writeFile(wb, `${safe}_${c.excelFileSuffix}.xlsx`);
+  XLSX.writeFile(wb, `${safe}_${APP_NAME}_${c.excelFileSuffix}.xlsx`);
 }

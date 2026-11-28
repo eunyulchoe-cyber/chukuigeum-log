@@ -673,22 +673,23 @@ body::after {
 }
 .page-mark {
   position: fixed;
-  right: 22px;
-  top: 48px;
-  font-size: 160px;
+  right: 16px;
+  top: calc(6px + var(--safe-t));
+  font-size: 104px;
   font-weight: 700;
   letter-spacing: -0.08em;
-  line-height: 0.85;
-  color: rgba(17, 17, 17, 0.04);
+  line-height: 1.12;
+  overflow: visible;
+  color: rgba(17, 17, 17, 0.06);
   pointer-events: none;
   user-select: none;
   z-index: 0;
 }
 .page-mark.is-hero {
-  right: 18px;
-  top: 36px;
-  font-size: 260px;
-  color: rgba(17, 17, 17, 0.06);
+  right: 14px;
+  top: calc(4px + var(--safe-t));
+  font-size: 160px;
+  color: rgba(17, 17, 17, 0.07);
 }
 .phone-page .page-mark {
   right: max(4px, var(--safe-r));
@@ -735,6 +736,7 @@ body::after {
 .privacy { padding: 28px 28px 36px; max-width: 40em; }
 .privacy h2 { margin: 22px 0 8px; }
 .privacy p, .privacy li { color: var(--ink); line-height: 1.7; }
+.privacy .policy-dates { word-break: keep-all; }
 .privacy ul { padding-left: 1.2em; margin: 0 0 12px; }
 .privacy code { font-size: 0.86em; background: var(--surface-muted); padding: 1px 5px; border-radius: 4px; }
 
