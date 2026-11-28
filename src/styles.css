@@ -332,6 +332,44 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; font-we
 .modal-back.is-closing { animation: fade-out 180ms ease both; }
 .modal-back.is-closing .modal { animation: modal-out 180ms ease both; }
 .record-modal { width: min(640px, 100%); }
+.modal-back.is-cover {
+  background: var(--bg);
+  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+  z-index: 80;
+  align-items: stretch;
+  justify-content: center;
+}
+.modal-back.is-cover .modal {
+  width: min(720px, 100%);
+  max-height: none;
+  height: auto;
+  margin: auto;
+  background: var(--bg);
+  box-shadow: none;
+  border-radius: 0;
+  padding: 8px 4px 16px;
+}
+.qr-present {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  text-align: center;
+}
+.qr-present .qr-card {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: var(--paper);
+  padding: 22px 18px;
+}
+.qr-present .qr-card img {
+  width: min(280px, 70vw);
+  height: auto;
+}
+.qr-present .qr-card p { max-width: 36ch; margin-inline: auto; }
+body.is-privacy-cover .toast,
+body.is-privacy-cover .undo-bar { display: none !important; }
 
 .event-list { display: grid; gap: 12px; }
 .event-item {

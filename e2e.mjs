@@ -101,6 +101,10 @@ const bodyText = await page.locator("body").innerText();
 if (bodyText.includes("1,200,000원")) {
   throw new Error("reception leaked grand total amount");
 }
+const recentText = await page.locator("table.data").innerText();
+if (/[0-9],000원/.test(recentText) || recentText.includes("축의금") || recentText.includes("부의금")) {
+  throw new Error("reception recent list leaked amount: " + recentText);
+}
 await page.screenshot({ path: path.join(shots, "reception.png"), type: "png" });
 console.log("shot reception.png");
 
