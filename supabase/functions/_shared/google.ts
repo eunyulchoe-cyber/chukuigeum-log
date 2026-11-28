@@ -68,7 +68,13 @@ export async function refreshAccessToken(refreshToken: string): Promise<{ access
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
   });
-  if (!res.ok) throw new Error(`google refresh failed (${res.status})`);
+  if (!res.ok) {
+    const detail = await res.json().catch(() => ({})) as { error?: string };
+    const err = new Error(`google refresh failed (${res.status}${detail.error ? " " + detail.error : ""})`) as Error & { code?: string };
+    // invalid_grant: token revoked, or expired (OAuth apps in Testing mode expire refresh tokens after 7 days).
+    if (detail.error === "invalid_grant") err.code = "invalid_grant";
+    throw err;
+  }
   return await res.json();
 }
 

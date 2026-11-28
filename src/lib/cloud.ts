@@ -34,11 +34,18 @@ async function fn<T>(name: string, opts: {
   };
   if (opts.hostSecret) headers["x-host-key"] = opts.hostSecret;
   if (opts.token) headers["x-upload-token"] = opts.token;
-  const res = await fetch(`${FUNCTIONS}/${name}`, {
-    method: opts.method ?? "POST",
-    headers,
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${FUNCTIONS}/${name}`, {
+      method: opts.method ?? "POST",
+      headers,
+      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    });
+  } catch {
+    const err = new Error("서버에 연결하지 못했습니다. 네트워크를 확인하고 잠시 후 다시 시도해 주세요.") as Error & { status?: number; code?: string };
+    err.code = "server_unreachable";
+    throw err;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) {
     const err = new Error(data.error || `요청에 실패했습니다. (${res.status})`) as Error & { status?: number; code?: string };
@@ -130,36 +137,58 @@ export async function disconnectDrive(hostSecret: string) {
 }
 
 /** Upload a blob to a Google Drive resumable session URL. Returns the created file id if present. */
-export async function putResumable(sessionUrl: string, blob: Blob, onProgress?: (pct: number) => void): Promise<string> {
-  const chunk = 8 * 256 * 1024; // 2 MiB, multiple of 256 KiB
-  const total = blob.size;
-  let offset = 0;
-  let fileId = "";
-  while (offset < total) {
-    const end = Math.min(offset + chunk, total);
-    const slice = blob.slice(offset, end);
-    const res = await fetch(sessionUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": blob.type || "video/webm",
-        "Content-Range": `bytes ${offset}-${end - 1}/${total}`,
-      },
-      body: slice,
-    });
-    if (res.status === 308) {
-      offset = end;
-      onProgress?.(Math.round((offset / total) * 100));
-      continue;
-    }
-    if (!res.ok) {
-      const msg = await res.text().catch(() => "");
-      throw new Error(msg || `드라이브 업로드에 실패했습니다. (${res.status})`);
-    }
-    const data = await res.json().catch(() => ({})) as { id?: string };
-    fileId = data.id || "";
-    onProgress?.(100);
-    offset = end;
+/** Drop codec parameters: "video/webm;codecs=vp9,opus" -> "video/webm". Keeps init, PUT and Drive in agreement. */
+export function baseMime(mime: string | undefined | null, fallback = "video/webm"): string {
+  const base = (mime || "").split(";")[0].trim().toLowerCase();
+  return base.startsWith("video/") ? base : fallback;
+}
+
+export class DriveUploadError extends Error {
+  kind: "network" | "http";
+  status: number;
+  constructor(message: string, kind: "network" | "http", status = 0) {
+    super(message);
+    this.kind = kind;
+    this.status = status;
   }
-  if (!fileId) throw new Error("드라이브가 파일 아이디를 반환하지 않았습니다.");
-  return fileId;
+}
+
+/**
+ * Sends the whole file to the Drive resumable session with ONE request (files are capped at 150 MB).
+ * Chunked 308 replies from the session URL are awkward for browsers (cross-origin, no Location),
+ * and a single PUT also gives reliable progress via XHR.
+ */
+export async function putResumable(sessionUrl: string, blob: Blob, onProgress?: (pct: number) => void): Promise<string> {
+  const type = baseMime(blob.type);
+  return await new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", sessionUrl);
+    xhr.setRequestHeader("Content-Type", type);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress?.(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+    };
+    xhr.onerror = () => reject(new DriveUploadError("드라이브로 영상을 보내지 못했습니다. 네트워크 연결을 확인해 주세요.", "network"));
+    xhr.ontimeout = () => reject(new DriveUploadError("드라이브 전송 시간이 초과되었습니다. 네트워크 연결을 확인해 주세요.", "network"));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        let id = "";
+        try { id = (JSON.parse(xhr.responseText) as { id?: string }).id || ""; } catch { /* empty */ }
+        if (!id) {
+          reject(new DriveUploadError("드라이브가 파일 아이디를 돌려주지 않았습니다.", "http", xhr.status));
+          return;
+        }
+        onProgress?.(100);
+        resolve(id);
+        return;
+      }
+      const hint = xhr.status === 401 || xhr.status === 403
+        ? "드라이브 업로드 권한이 거부되었습니다."
+        : xhr.status === 404 || xhr.status === 410
+          ? "업로드 세션이 만료되었습니다."
+          : "드라이브 업로드에 실패했습니다.";
+      reject(new DriveUploadError(`${hint} (${xhr.status})`, "http", xhr.status));
+    };
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.send(blob);
+  });
 }

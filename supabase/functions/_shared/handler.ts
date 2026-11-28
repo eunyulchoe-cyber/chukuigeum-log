@@ -159,8 +159,22 @@ async function driveStatus(req: Request, ip: string): Promise<Response> {
   if (auth instanceof Response) return auth;
   const rate = await bumpRateLimit(auth.db, `drive-status:${auth.host.id}:${ip}`, 60);
   if (!rate.ok) return jsonError("잠시 후 다시 시도해 주세요.", 429);
+  let connected = Boolean(auth.host.google_refresh_enc);
+  let needsReauth = false;
+  if (connected && googleConfigured()) {
+    try {
+      await hostAccessToken(auth.host);
+    } catch (e) {
+      if ((e as { code?: string })?.code === "invalid_grant") {
+        connected = false;
+        needsReauth = true;
+        await auth.db.from("hosts").update({ google_refresh_enc: null }).eq("id", auth.host.id);
+      }
+    }
+  }
   return jsonOk({
-    googleConnected: Boolean(auth.host.google_refresh_enc),
+    googleConnected: connected,
+    needsReauth,
     googleEmail: auth.host.google_email,
     googleConfigured: googleConfigured(),
     oauthRedirectUri: googleConfigured() ? oauthRedirectUri() : null,
@@ -368,7 +382,11 @@ async function uploadInit(req: Request, ip: string): Promise<Response> {
     return jsonOk({ sessionUrl, origin, maxBytes: 150 * 1024 * 1024 });
   } catch (e) {
     console.error("upload-init", e);
-    return jsonError("드라이브 업로드 세션을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.", 502);
+    if ((e as { code?: string })?.code === "invalid_grant") {
+      await db.from("hosts").update({ google_refresh_enc: null }).eq("id", (host as HostRow).id);
+      return jsonError("주최자의 구글 드라이브 연결이 만료되었습니다. 주최자가 앱에서 드라이브를 다시 연결해야 합니다.", 409, { code: "drive_reauth" });
+    }
+    return jsonError("드라이브 업로드 세션을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.", 502, { code: "drive_session_failed" });
   }
 }
 

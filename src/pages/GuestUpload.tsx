@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Atmosphere } from "../components/Atmosphere";
 import { CamSwitch } from "../components/CamSwitch";
 import { uploadRemoteVideo, serverAvailable } from "../lib/api";
-import { completeGuestUpload, initGuestUpload, putResumable } from "../lib/cloud";
+import { baseMime, completeGuestUpload, DriveUploadError, initGuestUpload, putResumable } from "../lib/cloud";
 import { beginRecording, cameraErrorMessage, countVideoInputs, openCamera, screenOrient, stopStream, type Facing } from "../lib/camera";
 import { newId } from "../lib/crypto";
 import { getEvent, getGuest, saveVideo } from "../lib/db";
@@ -242,20 +242,36 @@ export function GuestUpload() {
     }
     let fail = "";
     if (uploadToken) {
-      try {
-        const session = await initGuestUpload(uploadToken, mime || blob.type || "video/webm", blob.size);
-        setProgress(5);
-        const fileId = await putResumable(session.sessionUrl, blob, (pct) => setProgress(Math.max(5, pct)));
-        await completeGuestUpload(uploadToken, fileId);
-        remoteOk = true;
-        setProgress(100);
-      } catch (e) {
-        fail = e instanceof Error ? e.message : "영상을 올리지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.";
+      const sendMime = baseMime(mime || blob.type);
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 2 && !remoteOk; attempt += 1) {
+        try {
+          // A fresh Drive session each attempt; the upload code stays valid until completion.
+          const session = await initGuestUpload(uploadToken, sendMime, blob.size);
+          setProgress(5);
+          const fileId = await putResumable(session.sessionUrl, blob, (pct) => setProgress(Math.max(5, pct)));
+          await completeGuestUpload(uploadToken, fileId);
+          remoteOk = true;
+          setProgress(100);
+        } catch (e) {
+          lastErr = e;
+          const code = (e as { code?: string })?.code;
+          const status = (e as { status?: number })?.status;
+          const retryable = e instanceof DriveUploadError
+            ? e.kind === "network" || e.status >= 500 || e.status === 404 || e.status === 410
+            : !code && (status === undefined || status >= 500);
+          if (!retryable) break;
+        }
+      }
+      if (!remoteOk) {
+        fail = lastErr instanceof Error ? lastErr.message : "영상을 올리지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.";
+        if (localOk) fail += " (이 기기에는 저장되어 있습니다.)";
       }
     } else {
       remoteOk = await uploadRemoteVideo(eventId, guestId, blob);
     }
-    if (localOk || remoteOk) {
+    // With an upload code the video must reach the host's Drive; a local copy alone is not "sent".
+    if (uploadToken ? remoteOk : (localOk || remoteOk)) {
       setPhaseBoth("sent");
       stopStream(streamRef.current);
       streamRef.current = null;
