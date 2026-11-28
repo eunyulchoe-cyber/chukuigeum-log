@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Atmosphere } from "../components/Atmosphere";
 import { registerEvent } from "../lib/cloud";
 import { getEvent } from "../lib/db";
+import { APP_MARK } from "../lib/copy";
 import { refreshHostStatus } from "../lib/host";
 
 function paramsFromHash(): URLSearchParams {
@@ -42,7 +43,7 @@ export function DriveCallback() {
 
   return (
     <div className="app-shell muted">
-      <Atmosphere mark="마" />
+      <Atmosphere mark={APP_MARK} />
       구글 드라이브 연결을 확인하고 있습니다…
     </div>
   );

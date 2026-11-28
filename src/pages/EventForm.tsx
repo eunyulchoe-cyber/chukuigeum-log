@@ -5,7 +5,7 @@ import { DriveConnect } from "../components/DriveConnect";
 import { PinPad } from "../components/PinPad";
 import { hashPin, newId } from "../lib/crypto";
 import { getEvent, saveEvent } from "../lib/db";
-import { copyForType, defaultRelations, EVENT_TYPE_META, sameList, useAppTone } from "../lib/copy";
+import { copyForType, defaultRelations, EVENT_TYPE_META, sameList, useAppTone, APP_MARK } from "../lib/copy";
 import { eventMonogram, nowIso, todaySeoul } from "../lib/format";
 import {
   DEFAULT_AMOUNTS,
@@ -121,7 +121,7 @@ export function EventForm() {
   if (!loaded) {
     return (
       <div className="app-shell muted">
-        <Atmosphere mark="마" />
+        <Atmosphere mark={APP_MARK} />
         불러오는 중…
       </div>
     );

@@ -10,7 +10,7 @@ import { getVideoMediaUrl, listEventVideos } from "../lib/cloud";
 import { exportBackup, getEvent, getVideoForGuest, importBackup, listGuests, deleteGuest, saveGuest, wipeEvent } from "../lib/db";
 import { loadHost } from "../lib/host";
 import { downloadWorkbook } from "../lib/excel";
-import { copyForType, typeLabel, useAppTone } from "../lib/copy";
+import { copyForType, typeLabel, useAppTone, APP_MARK } from "../lib/copy";
 import { eventMonogram, formatDate, formatDateTime, formatWon } from "../lib/format";
 import type { BackupFile, EventRecord, GuestRecord } from "../lib/types";
 
@@ -144,7 +144,7 @@ export function Admin() {
   if (!event) {
     return (
       <div className="app-shell muted">
-        <Atmosphere mark="마" />
+        <Atmosphere mark={APP_MARK} />
         불러오는 중…
       </div>
     );
