@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { disconnectDrive, getDriveStatus, registerEvent, startGoogleOAuth } from "../lib/cloud";
 import { DRIVE_TEST_USER_HINT, copyForType, driveOauthMessage } from "../lib/copy";
+import { isNative, nativePlugin, type BrowserPlugin } from "../lib/platform";
 import { ensureHost, refreshHostStatus } from "../lib/host";
 import type { EventRecord } from "../lib/types";
 
@@ -53,9 +54,9 @@ export function DriveConnect({ event, returnPath }: Props) {
       const qs = next.toString();
       nav(`${window.location.hash.split("?")[0].replace(/^#/, "")}${qs ? `?${qs}` : ""}`, { replace: true });
     }
-    void reload();
+    void reload().catch(() => undefined); // offline tablets must not throw here
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id, event.date]);
+  }, [event.id, event.date, search.get("ok"), search.get("drive")]);
 
   async function connect() {
     setBusy(true);
@@ -63,8 +64,17 @@ export function DriveConnect({ event, returnPath }: Props) {
     try {
       const host = await ensureHost();
       sessionStorage.setItem("chukuigeum-drive-return", returnPath);
-      const { url } = await startGoogleOAuth(host.hostSecret, returnPath);
-      window.location.href = url;
+      const { url } = await startGoogleOAuth(host.hostSecret, returnPath, isNative());
+      if (isNative()) {
+        // Google blocks sign-in inside embedded WebViews: use Chrome Custom Tabs. The server sends
+        // the user back through majirok://oauth (see components/NativeBridge.tsx).
+        const Browser = nativePlugin<BrowserPlugin>("Browser");
+        if (!Browser) throw new Error("브라우저를 열 수 없습니다.");
+        await Browser.open({ url, presentationStyle: "popover" });
+        setBusy(false);
+      } else {
+        window.location.href = url;
+      }
     } catch (e) {
       setNote(e instanceof Error ? e.message : "구글 연결을 시작하지 못했습니다.");
       setBusy(false);

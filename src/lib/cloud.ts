@@ -83,8 +83,11 @@ export async function getDriveStatus(hostSecret: string) {
   }>("drive-status", { method: "POST", hostSecret, body: {} });
 }
 
-export async function startGoogleOAuth(hostSecret: string, returnPath: string) {
-  return fn<{ url: string }>("google-oauth-start", { hostSecret, body: { returnPath } });
+export async function startGoogleOAuth(hostSecret: string, returnPath: string, fromApp = false) {
+  return fn<{ url: string }>("google-oauth-start", {
+    hostSecret,
+    body: fromApp ? { returnPath, client: "app" } : { returnPath },
+  });
 }
 
 export async function registerEvent(
