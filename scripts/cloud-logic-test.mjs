@@ -52,6 +52,20 @@ assert.equal(logic.pickAllowedOrigin("https://eunyulchoe-cyber.github.io"), "htt
 assert.equal(logic.pickAllowedOrigin("https://evil.example"), null);
 assert.equal(logic.pickAllowedOrigin("http://localhost:5173"), "http://localhost:5173");
 
+// Capacitor Android WebView origin + OAuth deep-link return
+assert.equal(logic.pickAllowedOrigin("https://localhost"), "https://localhost");
+assert.equal(logic.pickAllowedOrigin("http://localhost"), null);
+const HOME = "https://eunyulchoe-cyber.github.io/chukuigeum-log/";
+assert.equal(
+  logic.oauthReturnUrl(HOME, "#/e/abc/admin", { ok: "1" }),
+  `${HOME}#/e/abc/admin?ok=1`,
+);
+assert.equal(logic.oauthReturnUrl(HOME, null, { ok: "0", error: "state" }), `${HOME}#/drive-callback?ok=0&error=state`);
+assert.equal(
+  logic.oauthReturnUrl(HOME, "app:#/e/abc/admin", { ok: "1" }),
+  "majirok://oauth?ok=1&path=%2Fe%2Fabc%2Fadmin",
+);
+
 const label = logic.sanitizeFolderLabel("김민준 / 김서연 *결혼식*", "abc");
 assert.equal(label, "김민준 김서연 결혼식");
 assert.equal(logic.driveFolderPath(label), "맞이록/김민준 김서연 결혼식");
