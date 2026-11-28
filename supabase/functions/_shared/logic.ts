@@ -69,7 +69,8 @@ export function eventExpiryIso(eventDate: string, timeZone = "Asia/Seoul"): stri
   return next.toISOString();
 }
 
-export const APP_DRIVE_ROOT = "마음장부";
+export const APP_DRIVE_ROOT = "맞이록";
+export const LEGACY_DRIVE_ROOT = "마음장부";
 
 export function sanitizeFolderLabel(raw: string | undefined, fallback: string): string {
   const cleaned = (raw ?? "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();

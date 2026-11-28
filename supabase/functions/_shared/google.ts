@@ -2,7 +2,7 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const DRIVE_FILES = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
-import { APP_DRIVE_ROOT } from "./logic.ts";
+import { APP_DRIVE_ROOT, LEGACY_DRIVE_ROOT } from "./logic.ts";
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
@@ -139,6 +139,12 @@ export async function ensureEventFolder(
   const rootId = await findFolder(accessToken, APP_DRIVE_ROOT) ?? await createFolder(accessToken, APP_DRIVE_ROOT);
   const existing = await findFolder(accessToken, label, rootId);
   if (existing) return existing;
+  // Keep folders created under the previous app name.
+  const legacyRoot = await findFolder(accessToken, LEGACY_DRIVE_ROOT);
+  if (legacyRoot) {
+    const legacy = await findFolder(accessToken, label, legacyRoot);
+    if (legacy) return legacy;
+  }
   return createFolder(accessToken, label, rootId);
 }
 

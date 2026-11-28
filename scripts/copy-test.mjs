@@ -49,7 +49,8 @@ for (const f of ["format.js", "types.js"]) {
 
 const copy = await import(pathToFileURL(copyFile).href);
 
-assert.equal(copy.APP_NAME, "마음장부");
+assert.equal(copy.APP_NAME, "맞이록");
+assert.equal(copy.APP_MARK, "맞");
 assert.equal(copy.typeLabel("칠순"), "칠순/생신");
 assert.equal(copy.typeLabel("부의"), "장례/부의");
 assert.equal(copy.typeLabel("기타"), "기타 경사");
