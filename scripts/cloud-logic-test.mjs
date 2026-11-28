@@ -139,3 +139,13 @@ assert.equal(Buffer.concat(bodyParts).length, payload.size);
 server.close();
 
 console.log("cloud-logic-test: all passed");
+
+{
+  // upload-token expiry: 04:00 KST the morning after the event date (= 19:00Z on the event date)
+  const { eventExpiryIso } = await import("../supabase/functions/_shared/logic.ts").catch(() => ({}));
+  if (eventExpiryIso) {
+    const assert = (await import("node:assert/strict")).default;
+    assert.equal(eventExpiryIso("2026-11-13"), "2026-11-13T19:00:00.000Z");
+    console.log("expiry ok");
+  }
+}

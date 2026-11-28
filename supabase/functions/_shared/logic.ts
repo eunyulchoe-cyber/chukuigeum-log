@@ -59,9 +59,9 @@ export function isEventDay(eventDate: string, now: Date = new Date(), timeZone =
 export function eventExpiryIso(eventDate: string, timeZone = "Asia/Seoul"): string {
   // 04:00 Seoul time the morning after the event date.
   const ev = eventDate.slice(0, 10);
-  // Construct a UTC instant: Seoul is UTC+9, 04:00 next day = 19:00 UTC on event date.
+  // Seoul is UTC+9: 04:00 the day after the event = 19:00 UTC on the event date itself.
   const [y, m, d] = ev.split("-").map(Number);
-  const next = new Date(Date.UTC(y, m - 1, d + 1, 19, 0, 0));
+  const next = new Date(Date.UTC(y, m - 1, d, 19, 0, 0)); // = 04:00 KST on the next day
   if (timeZone !== "Asia/Seoul") {
     // Fallback: 28 hours after start of event date UTC midnight — not used in prod.
     return new Date(Date.UTC(y, m - 1, d, 0, 0, 0) + 28 * 3600 * 1000).toISOString();
