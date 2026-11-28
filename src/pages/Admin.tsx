@@ -10,6 +10,8 @@ import { getVideoMediaUrl, listEventVideos } from "../lib/cloud";
 import { exportBackup, getEvent, getVideoForGuest, importBackup, listGuests, deleteGuest, saveGuest, wipeEvent } from "../lib/db";
 import { loadHost } from "../lib/host";
 import { downloadWorkbook } from "../lib/excel";
+import { hideLedgerBanner, maybeShowExportInterstitial, showLedgerBanner } from "../lib/ads";
+import { deliverFile, safeFileName } from "../lib/files";
 import { copyForType, typeLabel, useAppTone, APP_MARK } from "../lib/copy";
 import { eventMonogram, formatDate, formatDateTime, formatWon } from "../lib/format";
 import type { BackupFile, EventRecord, GuestRecord } from "../lib/types";
@@ -73,6 +75,40 @@ export function Admin() {
   useEffect(() => () => {
     if (playing) URL.revokeObjectURL(playing.url);
   }, [playing]);
+
+  // Quiet banner on the host's ledger, only after the event and never for 조사. See lib/ads.ts.
+  useEffect(() => {
+    if (!unlocked || !event || playing) return;
+    void showLedgerBanner(event);
+    return () => {
+      void hideLedgerBanner();
+    };
+  }, [unlocked, event, playing]);
+
+  async function onExportExcel() {
+    if (!event) return;
+    const ok = await downloadWorkbook(event, guests);
+    if (!ok) {
+      setToast("파일을 내보내지 못했습니다. 저장 공간을 확인해 주세요.");
+      return;
+    }
+    window.setTimeout(() => void maybeShowExportInterstitial(event), 800);
+  }
+
+  async function onExportBackup() {
+    if (!event) return;
+    const data = await exportBackup(event.id);
+    const json = JSON.stringify(data, null, 2);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const ok = await deliverFile({
+      fileName: `${safeFileName(event.name)}_백업.json`,
+      mime: "application/json",
+      base64: btoa(bin),
+    });
+    if (!ok) setToast("백업 파일을 내보내지 못했습니다.");
+  }
 
   async function tryPin(next: string) {
     if (!event || next.length < 4) return;
@@ -230,20 +266,10 @@ export function Admin() {
       </div>
 
       <div className="row" style={{ margin: "16px 0" }}>
-        <button className="btn btn-primary" onClick={() => downloadWorkbook(event, guests)}>
+        <button className="btn btn-primary" onClick={() => void onExportExcel()}>
           엑셀 내려받기
         </button>
-        <button
-          className="btn btn-quiet"
-          onClick={() => void exportBackup(event.id).then((data) => {
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `${event.name.replace(/[\\/:*?"<>|]+/g, "_")}_백업.json`;
-            a.click();
-            URL.revokeObjectURL(a.href);
-          })}
-        >
+        <button className="btn btn-quiet" onClick={() => void onExportBackup()}>
           JSON 백업
         </button>
         <button className="btn" onClick={() => fileRef.current?.click()}>

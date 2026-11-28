@@ -4,9 +4,11 @@ import { HashRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import { initHaptics } from "./lib/haptic";
+import { isNative } from "./lib/platform";
 import "./styles.css";
 
-registerSW({ immediate: true });
+// The Android app ships its own assets; a service worker would only fight app updates.
+if (!isNative()) registerSW({ immediate: true });
 initHaptics();
 
 createRoot(document.getElementById("root")!).render(
