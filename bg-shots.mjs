@@ -27,7 +27,7 @@ async function clickPin(page, digits) {
 }
 
 await page.goto(BASE);
-await page.getByText("마음장부").first().waitFor();
+await page.getByText("맞이록").first().waitFor();
 const create = page.getByRole("link", { name: /행사 만들기|첫 행사 만들기/ }).first();
 await create.click();
 await page.getByPlaceholder("예: 김민준 · 김서연 결혼식").fill("김민준 · 김서연 결혼식");
