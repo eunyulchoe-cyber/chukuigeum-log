@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { NativeBridge } from "./components/NativeBridge";
 import { Splash } from "./components/Splash";
 import { shouldShowSplash } from "./lib/firstRun";
 import { Admin } from "./pages/Admin";
@@ -15,6 +16,7 @@ export default function App() {
   const [splash, setSplash] = useState(() => shouldShowSplash());
   return (
     <>
+      <NativeBridge />
       <div key={location.pathname} className="page-fade">
         <Routes location={location}>
           <Route path="/" element={<Home />} />
