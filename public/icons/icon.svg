@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#111111"/>
-  <rect x="118" y="96" width="276" height="320" rx="28" fill="#f3f3f1"/>
-  <rect x="154" y="148" width="204" height="16" rx="8" fill="#111111" opacity="0.9"/>
-  <rect x="154" y="188" width="148" height="12" rx="6" fill="#111111" opacity="0.28"/>
-  <rect x="154" y="220" width="176" height="12" rx="6" fill="#111111" opacity="0.28"/>
-  <rect x="154" y="252" width="120" height="12" rx="6" fill="#111111" opacity="0.28"/>
-  <rect x="154" y="320" width="204" height="44" rx="12" fill="#6c1d2c"/>
+  <path d="M256 176 C222 156 168 152 120 168 L120 352 C168 336 222 340 256 362 Z" fill="#f3f3f1"/>
+  <path d="M256 176 C290 156 344 152 392 168 L392 352 C344 336 290 340 256 362 Z" fill="#f3f3f1"/>
+  <path d="M256 176 V362" stroke="#111111" stroke-width="9" stroke-linecap="round"/>
+  <g stroke="#111111" stroke-width="9" stroke-linecap="round" opacity="0.28">
+    <path d="M150 222 H226"/><path d="M150 254 H226"/><path d="M150 286 H200"/>
+  </g>
+  <path d="M324 288 C294 266 288 240 304 228 C315 220 324 226 324 236 C324 226 333 220 344 228 C360 240 354 266 324 288 Z" fill="#6c1d2c"/>
 </svg>

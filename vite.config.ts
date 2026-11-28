@@ -26,7 +26,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["fonts/PretendardVariable.woff2", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "icons/icon.svg"],
+      includeAssets: ["fonts/PretendardVariable.woff2", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/icon-180.png", "icons/icon.svg"],
       manifest: {
         name: "마음장부",
         short_name: "마음장부",
@@ -36,17 +36,19 @@ export default defineConfig({
         background_color: "#f3f3f1",
         display: "standalone",
         orientation: "any",
+        id: "./",
         start_url: "./",
         scope: "./",
         categories: ["productivity", "utilities"],
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
+        globIgnores: ["splash/**"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: "index.html",
         runtimeCaching: [
