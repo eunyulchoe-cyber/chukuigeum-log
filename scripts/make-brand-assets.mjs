@@ -1,4 +1,4 @@
-// Generates PWA icons + iOS startup images from the 마음장부 mark.
+// Generates PWA icons + iOS startup images from the 맞이록 mark.
 // Usage: node scripts/make-brand-assets.mjs   (needs playwright-core + system Chrome)
 // Outputs to public/ and scripts/assets-b64/ (CI restores binaries from the .b64 payloads).
 import { chromium } from "playwright-core";
@@ -100,7 +100,7 @@ for (const [cw, ch, dpr] of devices) {
     .c{position:absolute;left:0;right:0;top:44%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center}
     .w{margin-top:${Math.round(markW * 0.12)}px;font-size:${Math.round(markW * 0.2)}px;font-weight:750;letter-spacing:.06em;color:${INK};padding-left:.06em}
     .t{margin-top:${Math.round(markW * 0.06)}px;font-size:${Math.round(markW * 0.075)}px;font-weight:600;letter-spacing:.2em;color:#646461;padding-left:.2em}
-  </style></head><body><div class="c">${markSvg(markW)}<div class="w">마음장부</div><div class="t">경조사 접수 기록</div></div></body></html>`;
+  </style></head><body><div class="c">${markSvg(markW)}<div class="w">맞이록</div><div class="t">경조사 접수 기록</div></div></body></html>`;
   await render(html, w, h, path.join(pub, `splash/splash-${w}x${h}.png`));
 }
 await browser.close();
