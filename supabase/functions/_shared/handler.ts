@@ -20,6 +20,7 @@ import {
   isAllowedMime,
   isEventDay,
   isWithinSize,
+  oauthReturnUrl,
   jsonError,
   jsonOk,
   pickAllowedOrigin,
@@ -45,10 +46,7 @@ function appHome(): string {
 }
 
 function redirectToApp(query: Record<string, string>, returnPath?: string | null): Response {
-  const hashPath = returnPath && returnPath.startsWith("#/") ? returnPath.slice(1) : "/drive-callback";
-  const pathOnly = hashPath.split("?")[0];
-  const q = new URLSearchParams(query);
-  return Response.redirect(`${appHome()}#${pathOnly}?${q.toString()}`, 302);
+  return Response.redirect(oauthReturnUrl(appHome(), returnPath, query), 302);
 }
 
 async function requireHost(req: Request): Promise<{ host: HostRow; db: ReturnType<typeof adminClient> } | Response> {
@@ -195,13 +193,19 @@ async function oauthStart(req: Request, ip: string): Promise<Response> {
   const rate = await bumpRateLimit(auth.db, `oauth-start:${auth.host.id}:${ip}`, 10);
   if (!rate.ok) return jsonError("잠시 후 다시 시도해 주세요.", 429);
   let returnPath: string | undefined;
+  let fromApp = false;
   if (req.method === "POST") {
-    const body = await req.json().catch(() => ({})) as { returnPath?: string };
+    const body = await req.json().catch(() => ({})) as { returnPath?: string; client?: string };
     returnPath = body.returnPath;
+    fromApp = body.client === "app";
   } else {
-    returnPath = new URL(req.url).searchParams.get("returnPath") ?? undefined;
+    const sp = new URL(req.url).searchParams;
+    returnPath = sp.get("returnPath") ?? undefined;
+    fromApp = sp.get("client") === "app";
   }
   if (returnPath && !returnPath.startsWith("#/")) returnPath = undefined;
+  // The Android app asks to come back through its majirok:// deep link instead of the web page.
+  if (fromApp) returnPath = `app:${returnPath ?? "#/"}`;
   const state = randomToken("", 24);
   const verifier = randomToken("", 64);
   const challengeBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));

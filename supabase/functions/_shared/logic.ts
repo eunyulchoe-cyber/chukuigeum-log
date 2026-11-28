@@ -18,7 +18,32 @@ export const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:4173",
   "http://localhost:8787",
   "http://127.0.0.1:8787",
+  // Capacitor Android WebView (androidScheme "https", default hostname "localhost").
+  "https://localhost",
 ];
+
+/** Custom URL scheme the Android app registers to catch the Google OAuth return. */
+export const APP_DEEP_LINK = "majirok://oauth";
+
+/**
+ * Convert the stored return path into the URL the OAuth callback redirects to.
+ * "app:#/e/ID/admin" (set by the Android app) -> majirok://oauth?path=/e/ID/admin&ok=1
+ * "#/e/ID/admin" (web)                       -> <appHome>#/e/ID/admin?ok=1
+ */
+export function oauthReturnUrl(
+  appHome: string,
+  returnPath: string | null | undefined,
+  query: Record<string, string>,
+): string {
+  const q = new URLSearchParams(query);
+  if (returnPath && returnPath.startsWith("app:#/")) {
+    const path = returnPath.slice("app:#".length).split("?")[0];
+    q.set("path", path);
+    return `${APP_DEEP_LINK}?${q.toString()}`;
+  }
+  const hashPath = returnPath && returnPath.startsWith("#/") ? returnPath.slice(1) : "/drive-callback";
+  return `${appHome}#${hashPath.split("?")[0]}?${q.toString()}`;
+}
 
 export function allowedOrigins(extra?: string): string[] {
   const list = [...DEFAULT_ALLOWED_ORIGINS];

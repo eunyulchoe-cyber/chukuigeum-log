@@ -9,6 +9,7 @@ import { ModalFrame } from "../components/ModalFrame";
 import { Atmosphere } from "../components/Atmosphere";
 import { Toast } from "../components/Toast";
 import { UndoBar } from "../components/UndoBar";
+import { publicBase } from "../lib/platform";
 import { downloadRemoteVideo, listRemoteVideos } from "../lib/api";
 import { issueUploadToken, listEventVideos, registerEvent } from "../lib/cloud";
 import { loadHost } from "../lib/host";
@@ -79,7 +80,7 @@ export function Reception() {
       return;
     }
     let cancelled = false;
-    const base = new URL(import.meta.env.BASE_URL, location.href).href;
+    const base = publicBase();
     const evForQr = event;
     const fallback = evForQr
       ? appendCopyQuery(`${base}#/g/${eventId}/${last.id}`, evForQr.type, evForQr.name)
