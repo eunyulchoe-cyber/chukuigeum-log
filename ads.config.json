@@ -1,0 +1,20 @@
+{
+  "_readme": "Single place for AdMob settings. useTestAds=true -> Google's official TEST ids are used everywhere. For release: create the real AdMob app + ad units, fill `live`, set useTestAds=false, then run `npm run cap:sync`. See docs/android-release.md.",
+  "enabled": true,
+  "useTestAds": true,
+  "test": {
+    "appId": "ca-app-pub-3940256099942544~3347511713",
+    "banner": "ca-app-pub-3940256099942544/6300978111",
+    "interstitial": "ca-app-pub-3940256099942544/1033173712"
+  },
+  "live": {
+    "appId": "",
+    "banner": "",
+    "interstitial": ""
+  },
+  "policy": {
+    "interstitialMinGapMinutes": 30,
+    "interstitialMaxPerDay": 2,
+    "allowedEventTypes": ["결혼", "돌", "칠순"]
+  }
+}

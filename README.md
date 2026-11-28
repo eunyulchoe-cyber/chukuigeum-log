@@ -18,9 +18,9 @@ npm start
 
 다른 폰에서 QR로 영상을 올리려면 이 서버(`npm start`)가 공개 주소로 열려 있어야 합니다. 태블릿에서만 촬영하면 서버 없이 IndexedDB에 붙습니다.
 
-## Capacitor
+## Android 앱 (Capacitor)
 
-정적 빌드(`dist/`)를 Capacitor 웹 자산으로 감싸 앱 스토어에 올릴 수 있습니다.
+`native/`의 Capacitor 프로젝트가 정적 빌드(`dist/`)를 Android 앱으로 감쌉니다. 빌드·광고·OAuth 복귀 방식은 [docs/android-release.md](docs/android-release.md)를 보세요.
 
 ## GitHub Pages
 
