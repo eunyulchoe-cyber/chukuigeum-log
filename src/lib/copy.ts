@@ -76,6 +76,15 @@ export type Copy = {
   monogramDefault: string;
   eventNamePlaceholder: string;
   recordModalTitle: (guestName: string) => string;
+  // 영상 이용권 paywall (event screen only)
+  passKicker: string;
+  passTitle: string;
+  passLead: string;
+  passIncludes: string[];
+  passLaunchTag: string;
+  passFoot: string;
+  passUnlocked: string;
+  passReceptionNote: string;
 };
 
 const celebration: Copy = {
@@ -116,6 +125,19 @@ const celebration: Copy = {
   monogramDefault: "마",
   eventNamePlaceholder: "예: 김민준 · 김서연 결혼식",
   recordModalTitle: (guestName) => `${guestName} 님 축하 영상`,
+  passKicker: "영상 이용권",
+  passTitle: "손님 축하 영상 켜기",
+  passLead: "QR로 받는 손님 영상과 태블릿 촬영은 행사마다 한 번 결제하는 이용권으로 열립니다. 축의금 기록과 엑셀은 계속 무료입니다.",
+  passIncludes: [
+    "손님이 QR로 찍어 보내는 영상 (앱 설치 없이)",
+    "접수 태블릿에서 바로 촬영",
+    "내 구글 드라이브 폴더에 자동 저장",
+    "이 행사의 광고 제거",
+  ],
+  passLaunchTag: "출시 기념가",
+  passFoot: "이 행사 1건 · 한 번 결제 · 구독 아님",
+  passUnlocked: "영상 이용권 사용 중",
+  passReceptionNote: "영상 받기는 관리자 화면에서 켤 수 있습니다.",
 };
 
 const mourning: Copy = {
@@ -150,6 +172,19 @@ const mourning: Copy = {
   monogramDefault: "마",
   eventNamePlaceholder: "예: 고 김민준 님 장례",
   recordModalTitle: (guestName) => `${guestName} 님 조문 영상`,
+  passKicker: "영상 이용권",
+  passTitle: "조문 영상 받기",
+  passLead: "조문 영상과 추모 메시지를 받으려면 행사마다 한 번 결제하는 이용권이 필요합니다. 부의금 기록과 엑셀은 계속 무료입니다.",
+  passIncludes: [
+    "조문하는 분이 QR로 남기는 영상과 메시지",
+    "접수 태블릿에서 바로 촬영",
+    "내 구글 드라이브 폴더에 자동 저장",
+    "이 행사의 광고 제거",
+  ],
+  passLaunchTag: "출시 기간 가격",
+  passFoot: "이 행사 1건 · 한 번 결제 · 구독 아님",
+  passUnlocked: "영상 이용권 사용 중",
+  passReceptionNote: "영상 받기는 관리자 화면에서 켤 수 있습니다.",
 };
 
 export function copyFor(tone: EventTone = "celebration"): Copy {

@@ -58,3 +58,28 @@ export type AdMobPlugin = {
   prepareInterstitial(o: { adId: string; isTesting?: boolean }): Promise<unknown>;
   showInterstitial(): Promise<void>;
 };
+
+/** @capgo/native-purchases (Google Play Billing). Only the calls we use. */
+export type PlayProduct = { identifier: string; title?: string; price: number; priceString: string; currencyCode?: string };
+export type PlayTransaction = {
+  transactionId?: string;
+  purchaseToken?: string;
+  orderId?: string;
+  productIdentifier?: string;
+  appAccountToken?: string | null;
+};
+export type NativePurchasesPlugin = {
+  configure(o: { autoFinishTransactions?: boolean }): Promise<void>;
+  isBillingSupported(): Promise<{ isBillingSupported: boolean }>;
+  getProducts(o: { productIdentifiers: string[]; productType?: string }): Promise<{ products: PlayProduct[] }>;
+  purchaseProduct(o: {
+    productIdentifier: string;
+    productType?: string;
+    quantity?: number;
+    appAccountToken?: string;
+    isConsumable?: boolean;
+    autoAcknowledgePurchases?: boolean;
+  }): Promise<PlayTransaction>;
+  getUnfinishedTransactions(): Promise<{ transactions: PlayTransaction[] }>;
+  consumePurchase(o: { purchaseToken: string }): Promise<void>;
+};

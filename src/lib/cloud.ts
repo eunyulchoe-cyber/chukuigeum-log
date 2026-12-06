@@ -135,6 +135,20 @@ export async function getVideoMediaUrl(hostSecret: string, eventId: string, gues
   });
 }
 
+export async function getPassStatus(hostSecret: string, eventId: string) {
+  return fn<{ required: boolean; entitled: boolean; productId: string }>("pass-status", {
+    hostSecret,
+    body: { eventId },
+  });
+}
+
+export async function verifyVideoPass(hostSecret: string, eventId: string, purchaseToken: string, productId: string) {
+  return fn<{ entitled: boolean; consumed: boolean; already?: boolean }>("pass-verify", {
+    hostSecret,
+    body: { eventId, purchaseToken, productId },
+  });
+}
+
 export async function disconnectDrive(hostSecret: string) {
   return fn<Record<string, never>>("drive-disconnect", { hostSecret, body: {} });
 }
