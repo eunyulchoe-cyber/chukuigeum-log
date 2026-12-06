@@ -13,6 +13,7 @@ import { publicBase } from "../lib/platform";
 import { downloadRemoteVideo, listRemoteVideos } from "../lib/api";
 import { issueUploadToken, listEventVideos, registerEvent } from "../lib/cloud";
 import { loadHost } from "../lib/host";
+import { useVideoPass } from "../lib/useVideoPass";
 import { newId } from "../lib/crypto";
 import { getEvent, getGuest, listGuests, saveGuest, saveVideo, deleteGuest } from "../lib/db";
 import { appendCopyQuery, copyForType, typeLabel, useAppTone, APP_MARK } from "../lib/copy";
@@ -38,6 +39,11 @@ export function Reception() {
   const [recording, setRecording] = useState(false);
   const [showingQr, setShowingQr] = useState(false);
   const copy = copyForType(event?.type);
+  // Server flag on and no pass for this event: no QR, no tablet filming. No paywall here (that lives on the admin screen).
+  const pass = useVideoPass(eventId);
+  const videoLocked = pass.locked;
+  const refreshPass = pass.refresh;
+  const passReady = pass.ready;
   useAppTone(event?.type === "부의" ? "mourning" : "celebration");
 
   const reload = useCallback(async () => {
@@ -75,10 +81,11 @@ export function Reception() {
 
   useEffect(() => {
     const last = guests.find((g) => g.id === lastSavedId) ?? guests.filter((g) => recentIds(guests).includes(g.id)).at(-1);
-    if (!last) {
+    if (!last || videoLocked) {
       setQrUrl("");
       return;
     }
+    if (!passReady) return; // wait for the pass answer so a locked event never asks for an upload token
     let cancelled = false;
     const base = publicBase();
     const evForQr = event;
@@ -97,7 +104,11 @@ export function Reception() {
           const tok = await issueUploadToken(host.hostSecret, eventId, last.id);
           url = appendCopyQuery(tok.uploadUrl, ev.type, ev.name);
         }
-      } catch {
+      } catch (e) {
+        if ((e as { code?: string })?.code === "pass_required") {
+          void refreshPass(); // server says this event needs a pass: switch to the locked view instead of a dead QR
+          return;
+        }
         url = fallback;
       }
       const dataUrl = await QRCode.toDataURL(url, { margin: 1, width: 264, color: { dark: ink, light: paper } });
@@ -106,7 +117,7 @@ export function Reception() {
     return () => {
       cancelled = true;
     };
-  }, [lastSavedId, guests, eventId, event]);
+  }, [lastSavedId, guests, eventId, event, videoLocked, passReady, refreshPass]);
 
   // Pull remote videos when a server is present
   useEffect(() => {
@@ -436,7 +447,11 @@ export function Reception() {
             </p>
           </section>
 
-          {last && qrUrl ? (
+          {videoLocked ? (
+            <p className="faint" style={{ fontSize: 13, margin: 0 }}>
+              {copy.passReceptionNote}
+            </p>
+          ) : last && qrUrl ? (
             <section>
               <QrCard
                 dataUrl={qrUrl}

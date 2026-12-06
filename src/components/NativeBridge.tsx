@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { hasPendingPasses, restorePasses } from "../lib/billing";
 import { isNative, nativePlugin, type AppPlugin, type BrowserPlugin } from "../lib/platform";
 
 /**
@@ -13,6 +14,8 @@ export function NativeBridge() {
     if (!isNative()) return;
     let off: (() => void) | undefined;
     let dead = false;
+    // A pass that was paid but could not be confirmed (server unreachable) is retried on the next start.
+    if (hasPendingPasses()) void restorePasses().catch(() => undefined);
 
     function handle(raw: string | undefined | null) {
       if (!raw || !raw.startsWith("majirok://oauth")) return;

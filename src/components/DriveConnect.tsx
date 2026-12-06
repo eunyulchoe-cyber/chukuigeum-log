@@ -4,6 +4,8 @@ import { disconnectDrive, getDriveStatus, registerEvent, startGoogleOAuth } from
 import { DRIVE_TEST_USER_HINT, copyForType, driveOauthMessage } from "../lib/copy";
 import { isNative, nativePlugin, type BrowserPlugin } from "../lib/platform";
 import { ensureHost, refreshHostStatus } from "../lib/host";
+import { useVideoPass } from "../lib/useVideoPass";
+import { VideoPassCard } from "./VideoPassCard";
 import type { EventRecord } from "../lib/types";
 
 type Props = {
@@ -97,11 +99,16 @@ export function DriveConnect({ event, returnPath }: Props) {
   }
 
   const c = copyForType(event.type);
+  const pass = useVideoPass(event.id, { createHost: true });
+
+  // Video (QR + Drive + tablet filming) is a paid per-event pass once the server flag is on. Flag off => this never shows.
+  if (pass.locked) return <VideoPassCard event={event} state={pass.state} onChanged={pass.refresh} />;
 
   return (
     <section className="card drive-card">
       <div className="kicker">{c.driveKicker}</div>
       <h2 className="h3" style={{ margin: "4px 0 8px" }}>구글 드라이브 연결</h2>
+      {pass.entitled ? <p style={{ margin: "0 0 8px" }}><span className="pill gold">{c.passUnlocked}</span></p> : null}
       <p className="muted" style={{ marginTop: 0 }}>
         {c.driveBlurb}
       </p>
