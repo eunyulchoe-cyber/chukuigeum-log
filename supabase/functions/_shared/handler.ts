@@ -14,6 +14,19 @@ import {
   startResumableUpload,
 } from "./google.ts";
 import {
+  evaluatePlayPurchase,
+  isValidEventId,
+  isValidPurchaseToken,
+  isVideoPassRequired,
+  LAUNCH_PRICE_WON,
+  LIST_PRICE_WON,
+  PLAY_PACKAGE_NAME,
+  videoGate,
+  VIDEO_PASS_PRODUCT_ID,
+  type PlayProductPurchaseV2,
+} from "./pass.ts";
+import { consumeProductPurchase, getProductPurchaseV2, playConfigured } from "./play.ts";
+import {
   APP_BASE_PATH,
   eventExpiryIso,
   fileNameForGuest,
@@ -58,6 +71,22 @@ async function requireHost(req: Request): Promise<{ host: HostRow; db: ReturnTyp
   if (error) return jsonError("서버 오류가 발생했습니다.", 500);
   if (!data) return jsonError("호스트 키를 확인할 수 없습니다.", 401);
   return { host: data as HostRow, db };
+}
+
+/** Feature flag VIDEO_PASS_REQUIRED (Edge Function secret). Off by default: video stays free exactly as before. */
+function passRequired(): boolean {
+  return isVideoPassRequired(Deno.env.get("VIDEO_PASS_REQUIRED"));
+}
+
+async function hasActivePass(db: ReturnType<typeof adminClient>, eventId: string): Promise<boolean> {
+  const { data } = await db.from("video_passes").select("id").eq("event_id", eventId).eq("status", "active").maybeSingle();
+  return Boolean(data);
+}
+
+async function gateVideo(db: ReturnType<typeof adminClient>, eventId: string) {
+  const required = passRequired();
+  // Skip the DB read entirely while the flag is off.
+  return videoGate(required, required ? await hasActivePass(db, eventId) : true);
 }
 
 async function hostAccessToken(host: HostRow): Promise<string> {
@@ -114,6 +143,12 @@ export async function handle(req: Request, action: string): Promise<Response> {
         break;
       case "drive-disconnect":
         res = await driveDisconnect(req, ip);
+        break;
+      case "pass-status":
+        res = await passStatus(req, ip);
+        break;
+      case "pass-verify":
+        res = await passVerify(req, ip);
         break;
       default:
         res = jsonError("unknown action", 404);
@@ -327,6 +362,8 @@ async function tokenIssue(req: Request, ip: string): Promise<Response> {
   if (!ev) return jsonError("먼저 행사를 클라우드에 등록해 주세요.", 400);
   const event = ev as EventRow;
   if (!event.drive_folder_id) return jsonError("구글 드라이브 폴더가 아직 준비되지 않았습니다. 드라이브 연결을 확인해 주세요.", 409);
+  const gate = await gateVideo(auth.db, eventId);
+  if (!gate.allowed) return jsonError(gate.message, 402, { code: gate.code });
   if (!isEventDay(event.event_date) && event.event_date > new Date().toISOString().slice(0, 10)) {
     // Allow issuing tokens before the day starts (QR printed at reception start), but they only work on the day.
   }
@@ -368,6 +405,8 @@ async function uploadInit(req: Request, ip: string): Promise<Response> {
   const event = ev as EventRow;
   if (!isEventDay(event.event_date)) return jsonError("이 링크는 행사 당일에만 유효합니다.", 403);
   if (!event.drive_folder_id) return jsonError("주최자의 드라이브가 아직 준비되지 않았습니다.", 409);
+  const gate = await gateVideo(db, event.id);
+  if (!gate.allowed) return jsonError(gate.message, 402, { code: gate.code });
   const { data: existingVideo } = await db.from("videos").select("guest_id").eq("event_id", event.id).eq("guest_id", tok.guest_id).maybeSingle();
   if (existingVideo) return jsonError("이미 영상이 등록되어 있습니다.", 409);
   const { data: host } = await db.from("hosts").select("*").eq("id", event.host_id).maybeSingle();
@@ -527,4 +566,104 @@ async function driveDisconnect(req: Request, ip: string): Promise<Response> {
   }).eq("id", auth.host.id);
   if (error) return jsonError("연결을 해제하지 못했습니다.", 500);
   return jsonOk({});
+}
+
+async function passStatus(req: Request, ip: string): Promise<Response> {
+  if (req.method !== "POST" && req.method !== "GET") return jsonError("method", 405);
+  const auth = await requireHost(req);
+  if (auth instanceof Response) return auth;
+  const rate = await bumpRateLimit(auth.db, `pass-status:${auth.host.id}:${ip}`, 60);
+  if (!rate.ok) return jsonError("잠시 후 다시 시도해 주세요.", 429);
+  let eventId = "";
+  if (req.method === "POST") {
+    const body = await req.json().catch(() => ({})) as { eventId?: string };
+    eventId = (body.eventId ?? "").trim();
+  }
+  const required = passRequired();
+  let entitled = false;
+  if (isValidEventId(eventId)) {
+    const { data } = await auth.db.from("video_passes").select("id").eq("event_id", eventId).eq("host_id", auth.host.id).eq("status", "active").maybeSingle();
+    entitled = Boolean(data);
+  }
+  return jsonOk({
+    required,
+    entitled,
+    productId: VIDEO_PASS_PRODUCT_ID,
+    listPriceWon: LIST_PRICE_WON,
+    launchPriceWon: LAUNCH_PRICE_WON,
+    playConfigured: playConfigured(),
+  });
+}
+
+async function passVerify(req: Request, ip: string): Promise<Response> {
+  if (req.method !== "POST") return jsonError("method", 405);
+  const auth = await requireHost(req);
+  if (auth instanceof Response) return auth;
+  const rate = await bumpRateLimit(auth.db, `pass-verify:${auth.host.id}:${ip}`, 12);
+  if (!rate.ok) return jsonError("잠시 후 다시 시도해 주세요.", 429);
+  const body = await req.json().catch(() => ({})) as { eventId?: string; purchaseToken?: string; productId?: string };
+  const eventId = (body.eventId ?? "").trim();
+  const purchaseToken = (body.purchaseToken ?? "").trim();
+  const productId = (body.productId ?? VIDEO_PASS_PRODUCT_ID).trim();
+  if (!isValidEventId(eventId)) return jsonError("행사 아이디가 올바르지 않습니다.", 400);
+  if (!isValidPurchaseToken(purchaseToken)) return jsonError("구매 정보가 올바르지 않습니다.", 400, { code: "invalid_purchase" });
+  if (productId !== VIDEO_PASS_PRODUCT_ID) return jsonError("알 수 없는 상품입니다.", 400, { code: "invalid_purchase" });
+  if (!playConfigured()) {
+    return jsonError("결제 확인 서버가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요. 결제가 되었다면 자동 환불되거나 나중에 다시 적용됩니다.", 503, { code: "play_not_configured" });
+  }
+  const { data: ev } = await auth.db.from("events").select("id").eq("id", eventId).eq("host_id", auth.host.id).maybeSingle();
+  if (!ev) return jsonError("먼저 행사를 클라우드에 등록해 주세요.", 400, { code: "event_not_registered" });
+
+  const tokenHash = await sha256Hex(purchaseToken);
+  const { data: same } = await auth.db.from("video_passes").select("*").eq("purchase_token_hash", tokenHash).maybeSingle();
+  if (same) {
+    if (same.event_id !== eventId || same.host_id !== auth.host.id) {
+      return jsonError("이미 다른 행사에 사용된 결제입니다.", 409, { code: "token_used" });
+    }
+    let consumed = Boolean(same.consumed);
+    if (!consumed) {
+      consumed = await consumeProductPurchase(PLAY_PACKAGE_NAME, productId, purchaseToken).catch(() => false);
+      if (consumed) await auth.db.from("video_passes").update({ consumed: true }).eq("id", same.id);
+    }
+    return jsonOk({ entitled: same.status === "active", consumed, already: true });
+  }
+  if (await hasActivePass(auth.db, eventId)) {
+    // Do not consume: an unacknowledged duplicate purchase is refunded automatically by Google Play after 3 days.
+    return jsonError("이 행사에는 이미 영상 이용권이 있습니다. 중복 결제는 3일 안에 자동 환불됩니다.", 409, { code: "already_entitled" });
+  }
+
+  let play: PlayProductPurchaseV2;
+  try {
+    play = await getProductPurchaseV2(PLAY_PACKAGE_NAME, purchaseToken) as PlayProductPurchaseV2;
+  } catch (e) {
+    const status = (e as { status?: number })?.status ?? 0;
+    console.error("pass-verify play", e);
+    if (status === 400 || status === 404 || status === 410) return jsonError("구매 정보를 확인할 수 없습니다.", 400, { code: "invalid_purchase" });
+    return jsonError("구글 플레이에서 결제를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.", 502, { code: "play_unavailable" });
+  }
+  const check = evaluatePlayPurchase(play, { productId, eventId });
+  if (!check.ok) {
+    return jsonError(check.message, check.code === "pending" ? 202 : 400, { code: check.code });
+  }
+  const { data: row, error } = await auth.db.from("video_passes").insert({
+    host_id: auth.host.id,
+    event_id: eventId,
+    product_id: productId,
+    purchase_token_hash: tokenHash,
+    order_id: check.orderId,
+    test_purchase: check.testPurchase,
+    consumed: check.consumed,
+    purchased_at: check.purchasedAt,
+  }).select("id").maybeSingle();
+  if (error || !row) {
+    // Lost a race with a parallel verify of the same event/token.
+    if (await hasActivePass(auth.db, eventId)) return jsonOk({ entitled: true, consumed: check.consumed, already: true });
+    return jsonError("이용권을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", 500);
+  }
+  let consumed = check.consumed;
+  if (!consumed) {
+    consumed = await consumeProductPurchase(PLAY_PACKAGE_NAME, productId, purchaseToken).catch(() => false);
+    if (consumed) await auth.db.from("video_passes").update({ consumed: true }).eq("id", row.id);
+  }
+  return jsonOk({ entitled: true, consumed });
 }
