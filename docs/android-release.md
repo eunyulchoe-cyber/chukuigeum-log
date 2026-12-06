@@ -43,10 +43,13 @@ npx supabase functions deploy --use-api --project-ref foimbsbpgvcftjxkxiur   # S
 ```
 
 ## 광고
-`ads.config.json`(테스트 ID) 한 파일이 설정의 전부입니다. 정책·위치는 `src/lib/ads.ts` 주석 참고. 광고 제거 이용권은 `src/lib/entitlement.ts`(결제 연동 전 자리표시).
+`ads.config.json`(테스트 ID) 한 파일이 설정의 전부입니다. 정책·위치는 `src/lib/ads.ts` 주석 참고. 영상 이용권(행사당 1회 결제, 광고 제거 포함)은 `src/lib/entitlement.ts`(로컬 캐시) + `src/lib/billing.ts`(Play 결제) + 서버 `video_passes`입니다. 설정 방법: `docs/play-billing-setup-ko.md`.
 
 ## 테스트
 ```bash
 node scripts/copy-test.mjs && node scripts/camera-test.mjs && node scripts/cloud-logic-test.mjs
+node scripts/pass-logic-test.mjs        # 이용권 규칙(서버 게이트·Play 구매 판정·클라이언트)
+npm run build && node scripts/pass-sim-test.mjs   # 결제 카드 UX(Play 모의) + 스크린샷
+deno run -A scripts/pass-edge-test.ts   # 실제 handler.ts를 메모리 DB·가짜 Play 서버로 검증 (배포 불필요)
 npm run build && npm run test:native    # Capacitor 브리지를 모의해 광고 정책·엑셀 공유·OAuth 복귀를 검증 (실기기 테스트는 아님)
 ```
