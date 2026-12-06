@@ -36,3 +36,9 @@ verify_jwt = false
 [functions.drive-disconnect]
 verify_jwt = false
 
+
+[functions.pass-status]
+verify_jwt = false
+
+[functions.pass-verify]
+verify_jwt = false
