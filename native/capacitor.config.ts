@@ -10,6 +10,10 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   plugins: {
+    // Purchases stay unacknowledged until our server verified + consumed them (see src/lib/billing.ts).
+    NativePurchases: {
+      autoFinishTransactions: false,
+    },
     SplashScreen: {
       launchShowDuration: 0,
       launchAutoHide: true,

@@ -16,7 +16,8 @@
     "@capacitor/core": "^8.6.3",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/share": "^8.0.3",
-    "@capacitor/splash-screen": "^8.0.2"
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capgo/native-purchases": "8.11.2"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

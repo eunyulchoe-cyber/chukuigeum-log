@@ -15,7 +15,9 @@
     "android:debug": "npm run cap:sync && cd native/android && ./gradlew assembleDebug",
     "android:release": "npm run cap:sync && cd native/android && ./gradlew bundleRelease assembleRelease",
     "android:assets": "node scripts/make-android-assets.mjs && npm --prefix native run assets",
-    "test:native": "node scripts/native-sim-test.mjs"
+    "test:native": "node scripts/native-sim-test.mjs",
+    "test:pass": "node scripts/pass-logic-test.mjs && node scripts/pass-sim-test.mjs",
+    "test:pass-edge": "deno run -A scripts/pass-edge-test.ts"
   },
   "dependencies": {
     "express": "^5.3.0",
