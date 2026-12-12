@@ -4,6 +4,28 @@
 
 ## 빌드
 
+### GitHub Actions (서명 AAB)
+`.github/workflows/android-aab.yml` — `android-app` 브랜치에 `native/**` 변경이 올라가거나 수동 실행하면
+서명된 AAB·APK를 만들어 `majirok-aab`/`majirok-apk` 아티팩트로 올립니다. 필요한 저장소 시크릿:
+
+| 시크릿 | 값 |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | 업로드 키스토어 파일을 `base64 -w0` 한 문자열 |
+| `ANDROID_KEYSTORE_PASSWORD` | 키스토어 암호 |
+| `ANDROID_KEY_ALIAS` | 키 별칭 |
+| `ANDROID_KEY_PASSWORD` | (선택) 키 암호 — 없으면 키스토어 암호 사용 |
+
+워크플로가 `keystore.properties`(storeFile/storePassword/keyAlias/keyPassword/storeType)를 만들어
+`MAJIROK_KEYSTORE_PROPS`로 넘깁니다. **중요**: Play에 한 번 올린 뒤에는 그 업로드 인증서가 앱에 고정되므로,
+CI 빌드는 **Play `앱 서명` 화면에 등록된 업로드 키와 같은 키스토어**로 서명해야 합니다. 다른 키로 만든 AAB는
+업로드가 거부됩니다(키를 바꾸려면 Play에서 업로드 키 재설정을 요청).
+
+`native/android/app/src/main/res`의 런처 아이콘·스플래시는 저장소에 PNG가 없어(생성 전용, gitignore) 벡터
+리소스(`splash.xml`, `splash_icon.xml`, `mipmap-anydpi-v26/ic_launcher*.xml`)로 그립니다. 원래 디자인의 PNG를
+쓰려면 Chrome이 있는 환경에서 `npm run android:assets`로 생성한 뒤 PNG를 강제로 커밋하세요.
+
+### 로컬
+
 사전 준비: JDK 21, Android SDK(platform 36, build-tools 36), Node 22+.
 
 ```bash
