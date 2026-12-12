@@ -1,0 +1,84 @@
+{
+  "name": "Android AAB",
+  "on": {
+    "workflow_dispatch": null,
+    "push": {
+      "branches": ["android-app"],
+      "paths": ["native/**"]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "ubuntu-latest",
+      "env": {
+        "KS_B64": "${{ secrets.ANDROID_KEYSTORE_BASE64 }}",
+        "KS_PASS": "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}",
+        "KEY_PASS": "${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}",
+        "KEY_ALIAS": "${{ secrets.ANDROID_KEY_ALIAS || 'majirok' }}"
+      },
+      "steps": [
+        { "uses": "actions/checkout@v4" },
+        { "uses": "actions/setup-node@v4", "with": { "node-version": 22, "cache": "npm" } },
+        { "uses": "actions/setup-java@v4", "with": { "distribution": "temurin", "java-version": 21 } },        {
+          "name": "Accept Android SDK licenses",
+          "run": "yes | \"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager\" --licenses > /dev/null || true"
+        },
+        { "uses": "gradle/actions/setup-gradle@v4", "with": { "gradle-version": "8.14.3" } },
+        {
+          "name": "Restore public assets",
+          "run": "mkdir -p public/fonts; if [ ! -s public/fonts/PretendardVariable.woff2 ]; then curl -fsSL -o public/fonts/PretendardVariable.woff2 \"https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2\"; fi; sh scripts/restore-public-assets.sh"
+        },
+        { "run": "npm ci" },
+        { "run": "npm run native:install" },
+        { "name": "Build web bundle and sync to native", "run": "npm run cap:sync" },
+        { "name": "Check version 1.1.0 / versionCode 2", "run": "grep -E 'versionCode|versionName' native/android/app/build.gradle" },        {
+          "name": "Write keystore.properties",
+          "if": "env.KS_B64 != ''",
+          "run": "set -euo pipefail; echo \"$KS_B64\" | base64 -d > \"$RUNNER_TEMP/majirok-upload.p12\"; printf 'storeFile=%s\\nstorePassword=%s\\nkeyAlias=%s\\nkeyPassword=%s\\nstoreType=pkcs12\\n' \"$RUNNER_TEMP/majirok-upload.p12\" \"$KS_PASS\" \"$KEY_ALIAS\" \"$KEY_PASS\" > \"$RUNNER_TEMP/ks.properties\""
+        },
+        {
+          "name": "Release AAB (signed)",
+          "if": "env.KS_B64 != ''",
+          "working-directory": "native/android",
+          "run": "MAJIROK_KEYSTORE_PROPS=\"$RUNNER_TEMP/ks.properties\" gradle bundleRelease --no-daemon --stacktrace"
+        },
+        {
+          "name": "Release APK (signed)",
+          "if": "env.KS_B64 != ''",
+          "working-directory": "native/android",
+          "run": "MAJIROK_KEYSTORE_PROPS=\"$RUNNER_TEMP/ks.properties\" gradle assembleRelease --no-daemon"
+        },        {
+          "name": "AAB sanity check",
+          "if": "env.KS_B64 != ''",
+          "run": "AAB=native/android/app/build/outputs/bundle/release/app-release.aab; ls -l \"$AAB\" && unzip -l \"$AAB\" | head -20"
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "majirok-aab",
+            "path": "native/android/app/build/outputs/bundle/release/app-release.aab",
+            "if-no-files-found": "error"
+          }
+        },
+        {
+          "uses": "actions/upload-artifact@v4",
+          "if": "env.KS_B64 != ''",
+          "with": {
+            "name": "majirok-apk",
+            "path": "native/android/app/build/outputs/apk/release/app-release.apk",
+            "if-no-files-found": "warn"
+          }
+        }
+      ]
+    }
+  }
+}
+
+
+
+
+
+
