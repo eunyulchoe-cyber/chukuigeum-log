@@ -1,7 +1,8 @@
 apply plugin: 'com.android.application'
 
 // Release signing: upload key lives OUTSIDE the repo. Point MAJIROK_KEYSTORE_PROPS at a
-// keystore.properties file (storeFile, storePassword, keyAlias, keyPassword) or place one in android/.
+// keystore.properties file (storeFile, storePassword, keyAlias, keyPassword, storeType) or place one in android/.
+// CI (.github/workflows/android-aab.yml) writes that file from repository secrets — never commit a key.
 def ksProps = new Properties()
 def ksFile = file(System.getenv("MAJIROK_KEYSTORE_PROPS") ?: "../keystore.properties")
 if (ksFile.exists()) { ksFile.withInputStream { ksProps.load(it) } }
