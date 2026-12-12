@@ -29,6 +29,7 @@ android {
                 storePassword ksProps['storePassword']
                 keyAlias ksProps['keyAlias']
                 keyPassword ksProps['keyPassword']
+                if (ksProps['storeType']) { storeType ksProps['storeType'] }
             }
         }
     }
