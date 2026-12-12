@@ -15,7 +15,7 @@ export function Privacy() {
         <Link to="/" className="btn btn-ghost">홈</Link>
       </header>
       <article className="card privacy">
-        <p className="muted policy-dates">시행일 2026.11.12 · 개정일 2026.11.28 (Android 앱·광고 항목 추가)</p>
+        <p className="muted policy-dates">시행일 2026.11.12 · 개정일 2026.12.12 (문의 이메일 변경)</p>
         <p>
           {APP_NAME}(이하 “서비스”)는 경조사 축의금·부의금 접수와 영상 기록을 돕기 위한 웹 앱(PWA)과 Android 앱입니다.
           이 방침은 서비스를 이용하는 주최자(호스트)와 영상을 남기는 손님에게 적용됩니다.
@@ -86,7 +86,7 @@ export function Privacy() {
         </p>
         <h2 className="h3">8. 문의</h2>
         <p>
-          개인정보 관련 문의는 eunyul.choe@gmail.com 으로 해 주세요. 손님 기록은 해당 행사의 주최자가 관리합니다. 본 방침은 법령이나 서비스 변경에 따라
+          개인정보 관련 문의는 mmm.wasser@gmail.com 으로 해 주세요. 손님 기록은 해당 행사의 주최자가 관리합니다. 본 방침은 법령이나 서비스 변경에 따라
           개정될 수 있으며, 이 페이지에서 안내합니다.
         </p>
       </article>
