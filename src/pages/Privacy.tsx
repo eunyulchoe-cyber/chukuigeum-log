@@ -61,7 +61,7 @@ export function Privacy() {
         <p>
           Android 앱에는 Google AdMob이 제공하는 광고가 표시될 수 있습니다. 광고를 제공하기 위해 Google은 기기의
           광고 ID(Advertising ID), IP 주소, 기기·앱 정보, 광고 노출·클릭 등 상호작용 정보를 수집하고 이용합니다.
-          이 정보는 {APP_NAME}가 아니라 Google이 자체 개인정보처리방침에 따라 처리합니다.
+          이 정보는 {APP_NAME}이 아니라 Google이 자체 개인정보처리방침에 따라 처리합니다.
           (<a href="https://policies.google.com/technologies/ads" target="_blank" rel="noreferrer">Google이 광고에서 데이터를 사용하는 방법</a>)
         </p>
         <ul>
